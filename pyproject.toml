@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bin-triage"
+version = "0.2.0"
+description = "Fast, stdlib-only structural triage for ELF and PE binaries — the facts you need before you open Ghidra, IDA, or Binary Ninja."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { file = "LICENSE" }
+authors = [{ name = "CentEyee" }]
+keywords = [
+    "reverse-engineering", "malware-analysis", "elf", "pe", "triage",
+    "binary-analysis", "ctf", "security", "forensics", "entropy",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: Software Development :: Disassemblers",
+    "Topic :: System :: Monitoring",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/CentEyee/bin_triage"
+Repository = "https://github.com/CentEyee/bin_triage"
+Issues = "https://github.com/CentEyee/bin_triage/issues"
+
+[project.scripts]
+bin-triage = "bin_triage.core:main"
+bintriage = "bin_triage.core:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bin_triage"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/bin_triage", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
