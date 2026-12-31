@@ -2,7 +2,7 @@
 """Back-compat shim: `python3 triage.py <binary>` still works.
 
 The implementation now lives in the installable ``bin_triage`` package under
-``src/``. Prefer ``pipx install bin-triage`` and the ``bin-triage`` command.
+``src/``. Prefer installing the package (see README.md) for the ``bin-triage`` command.
 """
 
 import os

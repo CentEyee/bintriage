@@ -28,9 +28,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/CentEyee/bin_triage"
-Repository = "https://github.com/CentEyee/bin_triage"
-Issues = "https://github.com/CentEyee/bin_triage/issues"
+Homepage = "https://github.com/CentEyee/bintriage"
+Repository = "https://github.com/CentEyee/bintriage"
+Issues = "https://github.com/CentEyee/bintriage/issues"
 
 [project.scripts]
 bin-triage = "bin_triage.core:main"

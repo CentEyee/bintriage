@@ -7,8 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/CentEyee/bin_triage/actions/workflows/ci.yml"><img src="https://github.com/CentEyee/bin_triage/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://pypi.org/project/bin-triage/"><img src="https://img.shields.io/pypi/v/bin-triage.svg" alt="PyPI"></a>
+  <a href="https://github.com/CentEyee/bintriage/actions/workflows/ci.yml"><img src="https://github.com/CentEyee/bintriage/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.8+-blue?logo=python&logoColor=white" alt="Python 3.8+">
   <img src="https://img.shields.io/badge/dependencies-stdlib%20only-lightgrey" alt="stdlib only">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
@@ -28,9 +27,9 @@ so it installs in one line and runs anywhere Python does.
 ## Install
 
 ```bash
-pipx install bin-triage      # recommended (isolated)
+pipx install git+https://github.com/CentEyee/bintriage      # recommended (isolated)
 # or
-pip install bin-triage
+pip install git+https://github.com/CentEyee/bintriage
 ```
 
 Then:
@@ -43,7 +42,7 @@ bin-triage suspicious.exe --full
 No install? Run it straight from a clone:
 
 ```bash
-git clone https://github.com/CentEyee/bin_triage && cd bin_triage
+git clone https://github.com/CentEyee/bintriage && cd bintriage
 python3 triage.py /bin/ls
 ```
 
@@ -66,16 +65,16 @@ for f in ./samples/*; do
 done
 
 # Pull every imported API across a sample
-bin-triage sample.exe --json | jq -r '.imports[] | "\(.library)\t\(.function)"'
+bin-triage sample.exe --json | jq -r '.imports[] | "\(.library)\t\(if .function == "" then "#\(.ordinal)" else .function end)"'
 
 # Gate a build: fail if the artifact has W+X memory
 bin-triage ./build/app --json | jq -e '.severity < 2' >/dev/null
 ```
 
-Each record contains `format`, `arch`, `bits`, `endian`, `entry`, `segments`,
+Each record contains `path`, `format`, `arch`, `bits`, `endian`, `entry`, `segments`,
 `sections` (with per-section `entropy`), `imports`, `overlay`, `suspicious_strings`,
-`anomalies`, and a stable `severity` + `verdict`. One file → one object; multiple
-files → a JSON array.
+`anomalies`, and a stable `severity` + `verdict`. One path → one object; multiple
+paths → always a JSON array. Errors go to stderr.
 
 ## Features
 
@@ -83,14 +82,14 @@ files → a JSON array.
 |---------|:---:|:--:|-------------------|
 | Magic &amp; arch validation | ✅ | ✅ | 32/64-bit, endianness, target machine |
 | Segments / sections | ✅ | ✅ | Loader mapping vs. linking layout |
-| Symbol &amp; import resolution | ✅ | ✅ | `.dynsym`/`.dynstr` or Import Directory + IAT |
+| Symbol &amp; import resolution | ✅ | ✅ | `.dynsym` (or `PT_DYNAMIC` if sections are stripped), Import Directory + IAT |
 | Section entropy | ✅ | ✅ | High entropy ≈ packing/encryption |
 | Writable + executable (W^X) | ✅ | ✅ | Classic shellcode / JIT / staging signal |
 | Non-standard section names | ✅ | ✅ | Possible packing or obfuscation |
-| Entry-point sanity | ✅ | ✅ | Zero or out-of-range entry point |
+| Entry-point sanity | ✅ | ✅ | Missing (programs only) or out-of-range entry point |
 | Overlapping ranges | ✅ | ✅ | Segment↔segment / section↔section |
-| Overlay / appended data | ✅ | ✅ | Bytes beyond declared headers/sections |
-| Suspicious strings | ✅ | ✅ | URLs, IPs, `cmd.exe`, `powershell`, `VirtualAlloc`, … |
+| Overlay / appended data | ✅ | ✅ | Bytes beyond declared headers/sections (signatures excluded) |
+| Suspicious strings | ✅ | ✅ | ASCII and UTF-16: URLs, IPs, `cmd.exe`, `powershell`, `VirtualAlloc`, … |
 | `file` command output | ✅ | ✅ | Instant file-type context |
 | JSON output | ✅ | ✅ | `--json` for automation |
 | Severity exit codes | ✅ | ✅ | `0` clean / `1` caution / `2` review |
@@ -104,9 +103,11 @@ bin-triage binary.exe; echo $?
 # 2 = REVIEW     → W+X memory or other serious signal (or a hard error)
 ```
 
-With multiple files, the exit code is the worst severity seen.
+With multiple files, the exit code is the worst severity seen; any error gives `2`.
 
 ## Example output
+
+Trimmed for length:
 
 ```
 $ bin-triage /bin/ls
@@ -120,8 +121,8 @@ path:          /bin/ls
 
 [section headers — linking / inspection layout]
   name           type           file off    vaddr        size      entropy  flags
-  .text          SHT_PROGBITS   0x3040      0x3040       106291    6.28     -AX
-  .data          SHT_PROGBITS   0x28000     0x28000        608     2.13     WA-
+  .text          SHT_PROGBITS   0x3040      0x3040       106291    6.30     -AX
+  .data          SHT_PROGBITS   0x28000     0x28000        608     1.45     WA-
   ...
 
 [triage verdict]
@@ -129,7 +130,7 @@ path:          /bin/ls
 ========================================================================
 ```
 
-When something's wrong:
+When something's wrong (illustrative):
 
 ```
 [triage anomalies / heuristics]
@@ -147,7 +148,7 @@ When something's wrong:
 bin-triage BINARY [BINARY ...] [--full] [--json]
                   [--color {auto,always,never}] [--no-color] [--version]
 
---full     show complete import lists (no truncation)
+--full     show complete import and string lists (no truncation)
 --json     machine-readable JSON instead of the text report
 --color    colorize text output (auto honors NO_COLOR and non-TTY stdout)
 ```
@@ -161,6 +162,9 @@ bin-triage BINARY [BINARY ...] [--full] [--json]
 ## Limitations (by design)
 
 - **Static headers only** — no emulation, flow control, unpacking, or signatures.
+- **CLEAN does not mean safe** — it only means nothing in the headers looked unusual.
+- ELF files without section headers get no entropy check.
+- Strings are scanned in the first 50 MB of the file only.
 - PE import walk follows the Import Directory Table; manually resolved APIs are invisible.
 - Overlap reporting skips section↔segment containment (normal loader behavior).
 
@@ -170,7 +174,7 @@ anomaly signals, print them, and get out of the way.
 ## Development
 
 ```bash
-git clone https://github.com/CentEyee/bin_triage && cd bin_triage
+git clone https://github.com/CentEyee/bintriage && cd bintriage
 pip install -e .
 pip install pytest && pytest
 ```
